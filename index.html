@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supermercado Tu Hogar - Rita</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --verde: #1a5a33; --acento: #00d1b2; --blanco: #ffffff; }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: #f0f2f1; }
+        
+        /* PANTALLA INICIAL */
+        #welcome-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), 
+                        url('https://images.unsplash.com/photo-1542838132-92c53300491e?w=1200');
+            background-size: cover; background-position: center;
+            z-index: 9999; display: flex; flex-direction: column; 
+            align-items: center; justify-content: center; text-align: center; color: white; padding: 20px;
+        }
+        .welcome-box {
+            background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px);
+            padding: 40px; border-radius: 30px; border: 2px solid rgba(255, 255, 255, 0.2);
+            max-width: 600px;
+        }
+        .btn-empezar { 
+            background: var(--acento); color: var(--verde); border: none; 
+            padding: 20px 80px; border-radius: 50px; font-weight: bold; 
+            cursor: pointer; font-size: 1.4rem; transition: 0.3s; margin-top: 20px;
+        }
+
+        /* TIENDA Y HORARIOS */
+        header { background: var(--verde); color: white; padding: 25px; text-align: center; border-bottom: 5px solid var(--acento); }
+        .horarios { background: #fff; padding: 10px; text-align: center; font-size: 0.85rem; font-weight: bold; border-bottom: 1px solid #ddd; color: #333; }
+        
+        .nav { background: white; padding: 12px; position: sticky; top: 0; z-index: 100; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .cat-btn { border: 2px solid var(--verde); background: white; color: var(--verde); padding: 10px 20px; border-radius: 25px; cursor: pointer; font-weight: bold; font-size: 0.8rem; }
+        .cat-btn.active { background: var(--verde); color: white; }
+
+        .container { display: flex; max-width: 1200px; margin: 25px auto; gap: 25px; padding: 0 15px 120px; }
+        .grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 20px; }
+        .card { background: white; border-radius: 15px; padding: 15px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #eee; }
+        .img-box { width: 100%; height: 130px; border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #f9f9f9; margin-bottom: 10px; }
+        .card img { width: 100%; height: 100%; object-fit: cover; }
+        .emoji-fallback { font-size: 50px; display: none; }
+
+        /* CARRITO Y MODAL */
+        .cart { width: 320px; background: white; padding: 20px; border-radius: 20px; height: fit-content; position: sticky; top: 90px; box-shadow: 0 8px 25px rgba(0,0,0,0.1); border-top: 6px solid var(--acento); }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee; }
+        .del-btn { color: #ff4d4d; cursor: pointer; padding-left: 10px; }
+        .btn-pagar { width: 100%; background: #000; color: #fff; border: none; padding: 18px; margin-top: 20px; border-radius: 12px; font-weight: bold; cursor: pointer; font-size: 1.1rem; }
+
+        #modal-qr { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 10000; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 30px; border-radius: 25px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<section id="welcome-screen">
+    <div class="welcome-box">
+        <h1 style="color: var(--acento);">SUPERMERCADO TU HOGAR</h1>
+        <p style="font-size: 1.5rem; margin: 20px 0;">¡Hola! Soy <b>Rita</b>, tu Asistente Virtual.</p>
+        <button class="btn-empezar" onclick="document.getElementById('welcome-screen').style.display='none'">COMPRAR AHORA</button>
+    </div>
+</section>
+
+<div id="modal-qr">
+    <div class="modal-content">
+        <h2>Pago con BRE-B</h2>
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=PagoBreB" style="margin: 20px 0;">
+        <p style="font-size: 1.2rem; font-weight: bold;">Total: <span id="modal-total">$0</span></p>
+        <button onclick="document.getElementById('modal-qr').style.display='none'" style="margin-top: 20px; padding: 10px 20px; cursor: pointer;">CERRAR</button>
+    </div>
+</div>
+
+<header>
+    <h1>SUPERMERCADO TU HOGAR</h1>
+    <p>"Calidad que llega a tu hogar"</p>
+</header>
+<div class="horarios"><i class="far fa-clock"></i> LUN-SÁB: 7:00 AM - 9:00 PM | DOM-FEST: 8:00 AM - 6:00 PM</div>
+
+<nav class="nav" id="cat-nav"></nav>
+
+<div class="container">
+    <div id="product-grid" class="grid"></div>
+    <aside class="cart">
+        <h3 style="color:var(--verde)"><i class="fas fa-shopping-basket"></i> Mi Carrito</h3>
+        <div id="cart-list" style="margin: 15px 0; color: #666;">Vacío</div>
+        <div style="font-weight:bold; border-top: 2px solid #eee; padding-top:15px; font-size: 1.2rem; display: flex; justify-content: space-between;">
+            <span>Total:</span> <span id="total-val">$0</span>
+        </div>
+        <button class="btn-pagar" onclick="abrirBreve()">PAGAR CON BRE-B</button>
+    </aside>
+</div>
+
+<script>
+const db = {
+    "Promos": [
+        {n: "Arroz 5kg", p: 17500, i: "fail", e: "🍚"}, {n: "Aceite Duo", p: 28000, i: "fail", e: "🧴"},
+        {n: "Kit Aseo", p: 45000, i: "fail", e: "✨"}, {n: "Café 2x1", p: 11000, i: "fail", e: "☕"},
+        {n: "Leche x6", p: 22000, i: "fail", e: "🥛"}, {n: "Papel Hig.", p: 18000, i: "fail", e: "🧻"},
+        {n: "Combo Snacks", p: 9000, i: "fail", e: "🥨"}, {n: "Huevos x30", p: 18500, i: "fail", e: "🥚"},
+        {n: "Parrilla", p: 55000, i: "fail", e: "🥩"}, {n: "Atún x3", p: 15000, i: "fail", e: "🐟"}
+    ],
+    "Frutas y Verduras": [
+        {n: "Manzana", p: 2500, i: "fail", e: "🍎"}, {n: "Banano", p: 800, i: "fail", e: "🍌"},
+        {n: "Piña", p: 4500, i: "fail", e: "🍍"}, {n: "Tomate", p: 1800, i: "fail", e: "🍅"},
+        {n: "Cebolla", p: 1400, i: "fail", e: "🧅"}, {n: "Aguacate", p: 3500, i: "fail", e: "🥑"},
+        {n: "Zanahoria", p: 1200, i: "fail", e: "🥕"}, {n: "Papa", p: 1100, i: "fail", e: "🥔"},
+        {n: "Uvas", p: 5500, i: "fail", e: "🍇"}, {n: "Naranja", p: 900, i: "fail", e: "🍊"}
+    ],
+    "Carnes": [
+        {n: "Lomo Res", p: 26000, i: "fail", e: "🥩"}, {n: "Pollo Ent.", p: 14000, i: "fail", e: "🍗"},
+        {n: "Pechuga", p: 12500, i: "fail", e: "🍗"}, {n: "Cerdo", p: 19000, i: "fail", e: "🍖"},
+        {n: "Pescado", p: 22000, i: "fail", e: "🐟"}, {n: "Carne Mol.", p: 15500, i: "fail", e: "🍝"},
+        {n: "Chorizo", p: 10500, i: "fail", e: "🌭"}, {n: "Tocino", p: 12000, i: "fail", e: "🥓"},
+        {n: "Jamón", p: 8500, i: "fail", e: "🍖"}, {n: "Alitas", p: 11000, i: "fail", e: "🍗"}
+    ],
+    "Lácteos y Granos": [
+        {n: "Leche", p: 4500, i: "fail", e: "🥛"}, {n: "Huevos x30", p: 18500, i: "fail", e: "🥚"},
+        {n: "Queso", p: 9200, i: "fail", e: "🧀"}, {n: "Yogurt", p: 3500, i: "fail", e: "🍦"},
+        {n: "Mantequilla", p: 4200, i: "fail", e: "🧈"}, {n: "Queso Crema", p: 6800, i: "fail", e: "🧀"},
+        {n: "Avena", p: 3200, i: "fail", e: "🌾"}, {n: "Lentejas", p: 4500, i: "fail", e: "🥘"},
+        {n: "Frijol", p: 5800, i: "fail", e: "🥘"}, {n: "Pasta", p: 2800, i: "fail", e: "🍝"}
+    ],
+    "Aseo y Hogar": [
+        {n: "Detergente", p: 18500, i: "fail", e: "🧺"}, {n: "Jabón Loza", p: 4800, i: "fail", e: "🧽"},
+        {n: "Papel Hig.", p: 12500, i: "fail", e: "🧻"}, {n: "Shampoo", p: 17000, i: "fail", e: "🧴"},
+        {n: "Crema Dent.", p: 8900, i: "fail", e: "🪥"}, {n: "Jabón Baño", p: 3500, i: "fail", e: "🧼"},
+        {n: "Limpia Pisos", p: 6500, i: "fail", e: "🧹"}, {n: "Suavizante", p: 13500, i: "fail", e: "👕"},
+        {n: "Bolsas", p: 5800, i: "fail", e: "🗑️"}, {n: "Desinfect.", p: 4200, i: "fail", e: "🧪"}
+    ]
+};
+
+let cart = [];
+function init() {
+    const nav = document.getElementById('cat-nav');
+    Object.keys(db).forEach((cat, idx) => {
+        nav.innerHTML += `<button class="cat-btn ${idx==0?'active':''}" onclick="render(event, '${cat}')">${cat.toUpperCase()}</button>`;
+    });
+    render(null, "Promos");
+}
+function render(e, cat) {
+    if(e) { document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active')); e.target.classList.add('active'); }
+    const grid = document.getElementById('product-grid'); grid.innerHTML = "";
+    db[cat].forEach(p => {
+        grid.innerHTML += `<div class="card"><div class="img-box"><img src="${p.i}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="emoji-fallback">${p.e}</span></div><h4>${p.n}</h4><p style="color:var(--verde);font-weight:bold">$${p.p.toLocaleString()}</p><button onclick="add('${p.n}',${p.p})" style="background:var(--verde);color:white;border:none;width:100%;padding:10px;border-radius:8px;cursor:pointer;margin-top:8px;font-weight:bold">AÑADIR</button></div>`;
+    });
+}
+function add(n,p) { cart.push({n,p,id:Math.random()}); update(); }
+function remove(id) { cart = cart.filter(x=>x.id!==id); update(); }
+function update() {
+    const l = document.getElementById('cart-list'); let t=0; l.innerHTML = cart.length ? "" : "Vacío";
+    cart.forEach(x => { t+=x.p; l.innerHTML += `<div class="cart-item"><span>${x.n}</span><span>$${x.p.toLocaleString()} <i class="fas fa-trash-alt del-btn" onclick="remove(${x.id})"></i></span></div>`; });
+    document.getElementById('total-val').innerText = "$"+t.toLocaleString();
+}
+function abrirBreve() {
+    if(cart.length === 0) return alert("Carrito vacío");
+    document.getElementById('modal-total').innerText = document.getElementById('total-val').innerText;
+    document.getElementById('modal-qr').style.display = 'flex';
+}
+init();
+</script>
+<script src="https://code.tidio.co/cicltrihi7fh26rdizycygotbd75ud6x.js" async></script>
+</body>
+</html>
